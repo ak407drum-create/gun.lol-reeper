@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Custom Bio | Reeper</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;500;700&display=swap');
+        :root { --glow-color: #ffffff; }
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Poppins', sans-serif; user-select: none; }
+        body { background-color: #050505; color: #fff; height: 100vh; overflow: hidden; display: flex; justify-content: center; align-items: center; }
+        #bg-video, #bg-image { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2; filter: brightness(0.45) contrast(1.1); }
+        #bg-image { display: none; }
+        #enter-screen { position: fixed; inset: 0; background: rgba(0,0,0,0.92); backdrop-filter: blur(15px); display: flex; justify-content: center; align-items: center; z-index: 100; cursor: pointer; transition: opacity 0.4s ease, visibility 0.4s ease; }
+        #enter-screen.hidden { opacity: 0; visibility: hidden; pointer-events: none; display: none; }
+        #enter-text { font-size: 1.5rem; letter-spacing: 3px; text-shadow: 0 0 15px var(--glow-color); animation: pulse 1.8s infinite; }
+        #edit-toggle-btn { position: fixed; top: 20px; right: 20px; z-index: 150; background: rgba(20,20,20,0.75); border: 1px solid rgba(255,255,255,0.2); color: #fff; padding: 10px 16px; border-radius: 30px; cursor: pointer; display: flex; align-items: center; gap: 8px; }
+        #login-modal { position: fixed; inset: 0; background: rgba(0,0,0,0.8); backdrop-filter: blur(12px); z-index: 300; display: none; justify-content: center; align-items: center; user-select: text; }
+        #login-modal.open { display: flex; }
+        .login-box { background: rgba(18,18,18,0.96); border: 1px solid rgba(255,255,255,0.18); border-radius: 16px; padding: 26px 22px; width: 90%; max-width: 340px; }
+        .login-box h3 { margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center; font-size: 1.1rem; }
+        .auth-subtext { font-size: 0.78rem; color: #aaa; margin-bottom: 12px; }
+        #auth-message { color: #ff6b6b; font-size: 0.8rem; margin-top: 8px; min-height: 18px; }
+        #editor-panel { position: fixed; top: 0; right: -380px; width: 350px; max-width: 90vw; height: 100vh; background: rgba(12,12,12,0.96); backdrop-filter: blur(20px); border-left: 1px solid rgba(255,255,255,0.15); z-index: 200; padding: 24px 20px; overflow-y: auto; transition: right 0.3s ease; user-select: text; }
+        #editor-panel.open { right: 0; }
+        .editor-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; padding-bottom: 10px; border-bottom: 1px solid rgba(255,255,255,0.1); }
+        .close-editor { background: none; border: none; color: #fff; font-size: 1.3rem; cursor: pointer; }
+        .form-group { margin-bottom: 12px; }
+        .form-group label { display: block; font-size: 0.8rem; color: #bbb; margin-bottom: 4px; }
+        .form-group input, .form-group textarea, .form-group select { width: 100%; padding: 8px 10px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.2); background: #1a1a1a; color: #fff; font-size: 0.85rem; }
+        .editor-actions { display: flex; gap: 10px; margin-top: 16px; }
+        .btn-save { flex: 1; padding: 10px; background: #fff; color: #000; border: none; border-radius: 8px; font-weight: 700; cursor: pointer; width: 100%; }
+        .btn-reset { padding: 10px 14px; background: rgba(255,70,70,0.2); color: #ff6b6b; border: 1px solid rgba(255,70,70,0.4); border-radius: 8px; cursor: pointer; }
+        .btn-logout, .btn-delete-acct { width: 100%; margin-top: 8px; padding: 9px; border-radius: 8px; cursor: pointer; font-size: 0.85rem; }
+        .btn-logout { background: rgba(255,255,255,0.08); color: #ddd; border: 1px solid rgba(255,255,255,0.2); }
+        .btn-delete-acct { background: rgba(255,70,70,0.12); color: #ff8585; border: 1px solid rgba(255,70,70,0.3); margin-bottom: 24px; }
+        .profile-card { background: rgba(15,15,15,0.6); backdrop-filter: blur(16px); border: 1px solid rgba(255,255,255,0.12); border-radius: 20px; padding: 38px 32px; width: 90%; max-width: 440px; text-align: center; box-shadow: 0 15px 40px rgba(0,0,0,0.7); transition: transform 0.1s ease-out; }
+        .pfp { width: 115px; height: 115px; border-radius: 50%; object-fit: cover; border: 2px solid rgba(255,255,255,0.3); box-shadow: 0 0 25px var(--glow-color); animation: float 4s ease-in-out infinite; margin-bottom: 14px; background: #111; }
+        .username { font-size: 2rem; font-weight: 700; text-shadow: 0 0 15px var(--glow-color); margin-bottom: 6px; }
+        .bio { font-size: 0.95rem; color: #d1d1d1; margin-bottom: 18px; min-height: 24px; }
+        .badges { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-bottom: 20px; }
+        .badge { background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.15); padding: 5px 12px; border-radius: 20px; font-size: 0.8rem; }
+        .socials { display: flex; justify-content: center; gap: 18px; margin-bottom: 20px; }
+        .socials a { color: #fff; font-size: 1.5rem; }
+        .audio-controls { display: flex; align-items: center; gap: 12px; background: rgba(0,0,0,0.4); padding: 8px 16px; border-radius: 30px; width: fit-content; margin: 0 auto; }
+        #play-pause { background: none; border: none; color: #fff; cursor: pointer; }
+        #volume-slider { width: 80px; accent-color: var(--glow-color); }
+        @keyframes pulse { 0%,100% { opacity:0.6; } 50% { opacity:1; } }
+        @keyframes float { 0%,100% { transform:translateY(0); } 50% { transform:translateY(-8px); } }
+    </style>
+</head>
+<body>
+    <div id="enter-screen" onclick="enterSite()"><div id="enter-text">click to enter...</div></div>
+    <button id="edit-toggle-btn" onclick="handleEditClick()"><i class="fa-solid fa-lock" id="edit-lock-icon"></i> Edit Page</button>
+
+    <div id="login-modal">
+        <div class="login-box">
+            <h3><span id="auth-title">Create Account</span><button class="close-editor" onclick="closeLogin()"><i class="fa-solid fa-xmark"></i></button></h3>
+            <p class="auth-subtext" id="auth-subtext"></p>
+            <form onsubmit="submitAuth(event)">
+                <div class="form-group"><label>Username</label><input type="text" id="auth-user" required></div>
+                <div class="form-group"><label>Password</label><input type="password" id="auth-pass" required></div>
+                <div class="form-group" id="confirm-pass-group"><label>Confirm Password</label><input type="password" id="auth-pass-confirm"></div>
+                <button type="submit" class="btn-save" id="auth-submit-btn">Create Account</button>
+                <div id="auth-message"></div>
+            </form>
+        </div>
+    </div>
+
+    <div id="editor-panel">
+        <div class="editor-header"><h2>Customize Bio</h2><button class="close-editor" onclick="toggleEditor()"><i class="fa-solid fa-xmark"></i></button></div>
+        <div class="form-group"><label>Custom Name</label><input type="text" id="input-name"></div>
+        <div class="form-group"><label>Glow Color</label><input type="color" id="input-color" value="#ffffff"></div>
+        <div class="form-group"><label>Avatar Image URL</label><input type="text" id="input-pfp"></div>
+        <div class="form-group"><label>Bio Lines</label><textarea id="input-bio" rows="3"></textarea></div>
+        <div class="form-group"><label>Badges</label><input type="text" id="input-badges"></div>
+        <div class="form-group"><label>Background Type</label><select id="input-bg-type"><option value="image">Image Link</option><option value="video">Video Link</option></select></div>
+        <div class="form-group"><label>Background URL</label><input type="text" id="input-bg"></div>
+        <div class="form-group"><label>Music URL</label><input type="text" id="input-music"></div>
+        <div class="form-group"><label>Discord Link</label><input type="text" id="input-discord"></div>
+        <div class="form-group"><label>GitHub Link</label><input type="text" id="input-github"></div>
+        <div class="form-group"><label>TikTok Link</label><input type="text" id="input-tiktok"></div>
+        <div class="form-group"><label>Steam Link</label><input type="text" id="input-steam"></div>
+        <div class="editor-actions"><button class="btn-save" onclick="saveProfile()">Save Changes</button><button class="btn-reset" onclick="resetProfile()">Reset</button></div>
+        <button class="btn-logout" onclick="logout()">Lock / Logout</button>
+        <button class="btn-delete-acct" onclick="deleteAccount()">Delete Account & Reset Login</button>
+    </div>
+
+    <video id="bg-video" loop muted playsinline></video>
+    <img id="bg-image" src="" alt="">
+    <audio id="bg-music" loop></audio>
+
+    <div class="profile-card" id="tilt-card">
+        <img id="display-pfp" src="https://api.dicebear.com/9.x/bottts-neutral/svg?seed=reeper" alt="Avatar" class="pfp">
+        <h1 class="username" id="display-name">Reeper</h1>
+        <p class="bio" id="typewriter"></p>
+        <div class="badges" id="display-badges"></div>
+        <div class="socials">
+            <a id="link-discord" href="https://discord.com" target="_blank"><i class="fa-brands fa-discord"></i></a>
+            <a id="link-github" href="https://github.com" target="_blank"><i class="fa-brands fa-github"></i></a>
+            <a id="link-tiktok" href="https://tiktok.com" target="_blank"><i class="fa-brands fa-tiktok"></i></a>
+            <a id="link-steam" href="https://steamcommunity.com" target="_blank"><i class="fa-brands fa-steam"></i></a>
+        </div>
+        <div class="audio-controls">
+            <button id="play-pause" onclick="toggleAudio()"><i class="fa-solid fa-pause"></i></button>
+            <input type="range" id="volume-slider" min="0" max="1" step="0.05" value="0.3">
+        </div>
+    </div>
+
+    <script>
+        const PROFILE_KEY = "gunlol_reeper_profile";
+        const ACCOUNT_KEY = "gunlol_reeper_account";
+        const AUTH_SESSION_KEY = "gunlol_reeper_authenticated";
+        const defaultData = {
+    name: "[URMB]ΩŘǼƤĘƦ♣",
+    color: "#a855f7", // pick your exact hex color if different
+    pfp: "https://cdn.discordapp.com/avatars/1361598889504936058/c2bc4a54422ff427be674552c8cdf257.webp?size=1024",
+    bio: "URMB • Custom Bio",
+    badges: "VIP, URMB",
+    bgType: "image",
+    bg: "https://cdn.discordapp.com/avatars/1361598889504936058/c2bc4a54422ff427be674552c8cdf257.webp?size=1024",
+    music: "",
+    discord: "https://discord.com/users/1361598889504936058",
+    github: "",
+    tiktok: "https://www.tiktok.com/@tacoeatersdead",
+    steam: "https://steamcommunity.com/groups/URMB420"
+};
+        let profileData = { ...defaultData, ...(JSON.parse(localStorage.getItem(PROFILE_KEY)) || {}) };
+        const enterScreen = document.getElementById('enter-screen');
+        const bgVideo = document.getElementById('bg-video'), bgImage = document.getElementById('bg-image'), bgMusic = document.getElementById('bg-music');
+        const playPauseBtn = document.getElementById('play-pause'), volumeSlider = document.getElementById('volume-slider');
+        const card = document.getElementById('tilt-card'), editorPanel = document.getElementById('editor-panel'), loginModal = document.getElementById('login-modal');
+        const typewriterEl = document.getElementById('typewriter');
+        let bioTexts = [], textIndex = 0, charIndex = 0, isDeleting = false, typeTimer = null;
+
+        async function sha256(text) {
+            const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+            return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+        }
+        const getSavedAccount = () => JSON.parse(localStorage.getItem(ACCOUNT_KEY) || 'null');
+        const isLoggedIn = () => sessionStorage.getItem(AUTH_SESSION_KEY) === 'true';
+        const updateLockIcon = () => { document.getElementById('edit-lock-icon').className = isLoggedIn() ? 'fa-solid fa-pen-to-square' : 'fa-solid fa-lock'; };
+
+        function handleEditClick() {
+            if (isLoggedIn()) return toggleEditor();
+            const hasAccount = !!getSavedAccount();
+            document.getElementById('auth-title').textContent = hasAccount ? 'Owner Login' : 'Create Account';
+            document.getElementById('auth-subtext').textContent = hasAccount ? 'Sign in to edit this profile.' : 'Create a username & password for this profile.';
+            document.getElementById('confirm-pass-group').style.display = hasAccount ? 'none' : 'block';
+            document.getElementById('auth-pass-confirm').required = !hasAccount;
+            document.getElementById('auth-submit-btn').textContent = hasAccount ? 'Sign In' : 'Create Account';
+            document.getElementById('auth-message').textContent = '';
+            loginModal.classList.add('open');
+        }
+        const closeLogin = () => loginModal.classList.remove('open');
+        async function submitAuth(e) {
+            e.preventDefault();
+            const user = document.getElementById('auth-user').value.trim();
+            const pass = document.getElementById('auth-pass').value;
+            const confirmPass = document.getElementById('auth-pass-confirm').value;
+            const saved = getSavedAccount();
+            if (!saved) {
+                if (pass !== confirmPass) { document.getElementById('auth-message').textContent = 'Passwords do not match.'; return; }
+                localStorage.setItem(ACCOUNT_KEY, JSON.stringify({ uHash: await sha256(user), pHash: await sha256(pass) }));
+            } else if ((await sha256(user)) !== saved.uHash || (await sha256(pass)) !== saved.pHash) {
+                document.getElementById('auth-message').textContent = 'Invalid username or password.'; return;
+            }
+            sessionStorage.setItem(AUTH_SESSION_KEY, 'true');
+            updateLockIcon(); closeLogin(); editorPanel.classList.add('open');
+        }
+        function logout() { sessionStorage.removeItem(AUTH_SESSION_KEY); updateLockIcon(); editorPanel.classList.remove('open'); }
+        function deleteAccount() { if (confirm('Reset saved login for this profile?')) { localStorage.removeItem(ACCOUNT_KEY); logout(); } }
+
+        function applyProfile() {
+            document.title = `${profileData.name} | Bio`;
+            document.documentElement.style.setProperty('--glow-color', profileData.color);
+            document.getElementById('display-name').textContent = profileData.name;
+            document.getElementById('display-pfp').src = profileData.pfp || defaultData.pfp;
+            const badgesEl = document.getElementById('display-badges'); badgesEl.innerHTML = '';
+            (profileData.badges || '').split(',').map(b => b.trim()).filter(Boolean).forEach(b => {
+                const s = document.createElement('span'); s.className = 'badge'; s.textContent = b; badgesEl.appendChild(s);
+            });
+            ['discord','github','tiktok','steam'].forEach(k => document.getElementById(`link-${k}`).href = profileData[k] || '#');
+            const bgUrl = (profileData.bg || '').trim();
+            if (!bgUrl) { bgImage.style.display = bgVideo.style.display = 'none'; }
+            else if (profileData.bgType === 'video') { bgImage.style.display = 'none'; bgVideo.style.display = 'block'; bgVideo.src = bgUrl; bgVideo.load(); }
+            else { bgVideo.style.display = 'none'; bgImage.style.display = 'block'; bgImage.src = bgUrl; }
+            const musicUrl = (profileData.music || '').trim();
+            if (musicUrl && bgMusic.src !== musicUrl) { bgMusic.src = musicUrl; bgMusic.load(); }
+            bioTexts = (profileData.bio || '').split('\n').map(l => l.trim()).filter(Boolean);
+            textIndex = charIndex = 0; isDeleting = false; clearTimeout(typeTimer); typeEffect();
+            ['name','color','pfp','bio','badges','bg-type','bg','music','discord','github','tiktok','steam'].forEach(id => {
+                const map = { 'bg-type': 'bgType' };
+                document.getElementById(`input-${id}`).value = profileData[map[id] || id] || '';
+            });
+        }
+        const toggleEditor = () => editorPanel.classList.toggle('open');
+        function saveProfile() {
+            profileData = {
+                name: document.getElementById('input-name').value,
+                color: document.getElementById('input-color').value,
+                pfp: document.getElementById('input-pfp').value,
+                bio: document.getElementById('input-bio').value,
+                badges: document.getElementById('input-badges').value,
+                bgType: document.getElementById('input-bg-type').value,
+                bg: document.getElementById('input-bg').value,
+                music: document.getElementById('input-music').value,
+                discord: document.getElementById('input-discord').value,
+                github: document.getElementById('input-github').value,
+                tiktok: document.getElementById('input-tiktok').value,
+                steam: document.getElementById('input-steam').value
+            };
+            localStorage.setItem(PROFILE_KEY, JSON.stringify(profileData)); applyProfile(); toggleEditor();
+        }
+        function resetProfile() { localStorage.removeItem(PROFILE_KEY); profileData = { ...defaultData }; applyProfile(); }
+        function enterSite() {
+            enterScreen.classList.add('hidden'); enterScreen.style.display = 'none';
+            if (profileData.bgType === 'video' && profileData.bg) bgVideo.play().catch(() => {});
+            if (profileData.music) { bgMusic.volume = volumeSlider.value; bgMusic.play().catch(() => {}); }
+        }
+        function toggleAudio() {
+            if (bgMusic.paused) { bgMusic.play().catch(() => {}); playPauseBtn.innerHTML = '<i class="fa-solid fa-pause"></i>'; }
+            else { bgMusic.pause(); playPauseBtn.innerHTML = '<i class="fa-solid fa-play"></i>'; }
+        }
+        volumeSlider.addEventListener('input', e => { bgMusic.volume = e.target.value; });
+        document.addEventListener('mousemove', e => {
+            if (editorPanel.classList.contains('open') || loginModal.classList.contains('open')) { card.style.transform = 'none'; return; }
+            card.style.transform = `perspective(1000px) rotateY(${(window.innerWidth/2-e.pageX)/25}deg) rotateX(${(window.innerHeight/2-e.pageY)/25}deg)`;
+        });
+        function typeEffect() {
+            const cur = bioTexts[textIndex] || '';
+            typewriterEl.textContent = isDeleting ? cur.substring(0, charIndex--) : cur.substring(0, charIndex++);
+            let speed = isDeleting ? 40 : 80;
+            if (!isDeleting && charIndex === cur.length + 1) { speed = 1800; isDeleting = true; }
+            else if (isDeleting && charIndex === 0) { isDeleting = false; textIndex = (textIndex + 1) % Math.max(bioTexts.length, 1); speed = 400; }
+            typeTimer = setTimeout(typeEffect, speed);
+        }
+        updateLockIcon(); applyProfile();
+    </script>
+</body>
+</html>
